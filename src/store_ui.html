@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMB PKG Store</title>
+<style>
+:root{
+  --bg:#0b0f17;
+  --panel:#131a27;
+  --panel2:#192234;
+  --line:#273248;
+  --text:#edf2fa;
+  --muted:#8fa0bc;
+  --accent:#4f8cff;
+  --accent-hi:#74a7ff;
+  --ok:#36d399;
+  --warn:#fbbf24;
+  --err:#ff6b7a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:radial-gradient(1200px 600px at 15% -10%,#172544 0%,var(--bg) 55%);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:10px 16px;transition:border-color .15s,background .15s,transform .08s}
+button:hover{background:#212d44;border-color:#3a4b6b}
+button:active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent-hi);outline-offset:2px}
+button.primary{background:linear-gradient(180deg,#4f8cff,#2f6be0);border-color:#5f97ff;color:#fff;font-weight:600}
+button.primary:hover{background:linear-gradient(180deg,#649cff,#3c78ee)}
+button.danger{border-color:#5c2931;color:#ff9aa5;background:#261419}
+button.danger:hover{background:#341a22}
+button.small{padding:6px 12px;font-size:13.5px;border-radius:8px}
+button[hidden],div[hidden],section[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 22px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#4f8cff,#1d4ed8);display:grid;place-items:center;font-weight:800;font-size:15px;box-shadow:0 6px 24px rgba(79,140,255,.35)}
+.brand h1{margin:0;font-size:22px;letter-spacing:.2px}
+.brand .sub{font-size:13px;color:var(--muted)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{padding:6px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.dot{width:8px;height:8px;border-radius:50%;background:#64748b}
+.dot.ok{background:var(--ok);box-shadow:0 0 8px rgba(54,211,153,.7)}
+.dot.warn{background:var(--warn)}
+.dot.err{background:var(--err)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:1;min-width:220px}
+.crumb{padding:6px 10px;border-radius:8px;background:transparent;border:1px solid transparent;color:var(--accent-hi);font-size:14px}
+.crumb:hover{background:var(--panel2);border-color:var(--line)}
+.sep{color:#4b5c7a}
+.search{flex:0 1 260px;min-width:180px;background:#0d131f;border:1px solid var(--line);border-radius:10px;padding:9px 13px;outline:0}
+.banner{padding:12px 16px;border-radius:12px;margin-bottom:16px;font-size:14px;border:1px solid var(--line);background:var(--panel)}
+.banner.err{border-color:#682b34;background:#241317;color:#ffb4bc}
+.banner.ok{border-color:#1f5c45;background:#0f261e;color:#9ef0cf}
+.banner.warn{border-color:#664d14;background:#231b0b;color:#fde68a}
+.queue{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:20px}
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.qhead h2{margin:0;font-size:15px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.7px}
+.qitem{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);position:relative;flex-wrap:wrap}
+.qitem:first-child{border-top:0}
+.qmeta{flex:1;min-width:220px}
+.qname{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qsub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.qbar{width:100%;height:5px;border-radius:99px;background:#0c121e;overflow:hidden;margin-top:6px}
+.qbar > span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;transition:border-color .15s,transform .12s}
+.card:hover{border-color:#3b527a;transform:translateY(-1px)}
+.card-top{display:flex;align-items:flex-start;gap:12px}
+.badge{flex:none;width:44px;height:44px;border-radius:11px;display:grid;place-items:center;font-weight:700;font-size:12px;letter-spacing:.4px}
+.b-dir{background:#1c2b48;color:#7fb0ff;border:1px solid #2c436e}
+.b-pkg{background:#14332a;color:#5eead4;border:1px solid #1f5c4a}
+.b-arc{background:#332612;color:#fcd34d;border:1px solid #59411b}
+.b-oth{background:#1f2430;color:#9aa7bd;border:1px solid #303849}
+.cname{font-weight:600;font-size:15px;word-break:break-word;line-height:1.3}
+.cinfo{font-size:12.5px;color:var(--muted);margin-top:4px}
+.cact{display:flex;gap:8px;margin-top:auto;align-items:center;flex-wrap:wrap}
+.tag{font-size:11.5px;padding:4px 8px;border-radius:6px;background:#0f1624;border:1px solid var(--line);color:var(--muted)}
+.empty{padding:48px 20px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:14px}
+.modal-bg{position:fixed;inset:0;background:rgba(4,7,13,.76);display:grid;place-items:center;padding:18px;z-index:20}
+.modal{width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.modal h2{margin:0 0 6px;font-size:19px}
+.modal p.note{margin:0 0 16px;font-size:13px;color:var(--muted)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+.field input{width:100%;background:#0c121e;border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:0}
+.row2{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.row-eq{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+footer{margin-top:28px;font-size:12.5px;color:#6f809c;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">SMB</div>
+      <div>
+        <h1>SMB PKG Store</h1>
+        <div class="sub" id="shareLabel">Read-only SMB &rarr; Range Stream &rarr; pkg-manager</div>
+      </div>
+    </div>
+    <div class="pills">
+      <div class="pill"><span class="dot" id="smbDot"></span><span id="smbTxt">SMB: not configured</span></div>
+      <div class="pill"><span class="dot" id="pkgDot"></span><span id="pkgTxt">Installer: checking</span></div>
+      <button class="small" id="btnRefresh">Refresh</button>
+      <button class="small" id="btnSettings">Settings</button>
+      <button class="small danger" id="btnStop">Stop Store</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <section class="queue" id="queueSec">
+    <div class="qhead">
+      <h2>Install Queue</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="qStatus" style="font-size:12.5px;color:var(--muted)">Idle</span>
+        <button class="small" id="btnClear" hidden>Clear finished</button>
+      </div>
+    </div>
+    <div id="qList" style="font-size:13.5px;color:var(--muted)">Nothing queued.</div>
+  </section>
+
+  <div class="toolbar">
+    <nav class="crumbs" id="crumbs" aria-label="Path"></nav>
+    <input class="search" id="search" type="search" placeholder="Filter this folder..." autocomplete="off">
+  </div>
+
+  <main id="list"></main>
+
+  <footer>
+    <span>Strict read-only mode &middot; Zero writes to PS5 system or SMB share</span>
+    <span id="metaFoot">Local LAN only &middot; v1.0.0</span>
+  </footer>
+</div>
+
+<div class="modal-bg" id="modalBg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <h2 id="mTitle">SMB Settings (RAM only)</h2>
+    <p class="note">Credentials stay in memory while this payload runs and are never written to PS5 storage. For auto-load, place a read-only config at <code>/data/smb-pkg-store/config.ini</code>.</p>
+    <div class="row2">
+      <div class="field"><label for="cfgHost">NAS / Server IP or Host</label><input id="cfgHost" placeholder="192.168.1.10"></div>
+      <div class="field"><label for="cfgPort">SMB Port</label><input id="cfgPort" type="number" min="1" max="65535" placeholder="445"></div>
+    </div>
+    <div class="row-eq">
+      <div class="field"><label for="cfgShare">Share Name</label><input id="cfgShare" placeholder="games"></div>
+      <div class="field"><label for="cfgSubdir">Start Subfolder (optional)</label><input id="cfgSubdir" placeholder="packages"></div>
+    </div>
+    <div class="row-eq">
+      <div class="field"><label for="cfgUser">SMB Username</label><input id="cfgUser" placeholder="username" autocomplete="off"></div>
+      <div class="field"><label for="cfgPass">SMB Password (blank = keep)</label><input id="cfgPass" type="password" placeholder="Enter password" autocomplete="new-password"></div>
+    </div>
+    <div class="row-eq">
+      <div class="field"><label for="cfgStream">Stream Host for Installer</label><input id="cfgStream" placeholder="127.0.0.1"></div>
+      <div class="field"><label for="cfgPkgPort">pkg-manager Port</label><input id="cfgPkgPort" type="number" min="1" max="65535" placeholder="9090"></div>
+    </div>
+    <div id="mMsg" class="banner" hidden></div>
+    <div class="mfoot">
+      <button id="btnTest">Test SMB</button>
+      <button id="btnCancel">Close</button>
+      <button class="primary" id="btnSave">Apply</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let curPath = '';
+let entries = [];
+let statusObj = null;
+
+function fmtSize(b){
+  b = Number(b) || 0;
+  const u = ['B','KB','MB','GB','TB'];
+  let i = 0;
+  while(b >= 1024 && i < u.length - 1){ b /= 1024; i++; }
+  return b.toFixed(i >= 2 ? 1 : 0) + ' ' + u[i];
+}
+function showBanner(msg, kind){
+  const el = $('#banner');
+  if(!msg){ el.hidden = true; return; }
+  el.className = 'banner ' + (kind || '');
+  el.textContent = msg;
+  el.hidden = false;
+}
+function showModalMsg(msg, kind){
+  const el = $('#mMsg');
+  if(!msg){ el.hidden = true; return; }
+  el.className = 'banner ' + (kind || '');
+  el.textContent = msg;
+  el.hidden = false;
+}
+async function api(url, opts){
+  const r = await fetch(url, Object.assign({cache:'no-store'}, opts || {}));
+  let data = null;
+  const txt = await r.text();
+  try { data = JSON.parse(txt); } catch(e) { data = { error: txt || ('HTTP ' + r.status) }; }
+  if(!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+function isConfigured(){
+  return !!(statusObj && statusObj.host && statusObj.share);
+}
+function renderCrumbs(){
+  const nav = $('#crumbs');
+  nav.innerHTML = '';
+  const rootBtn = document.createElement('button');
+  rootBtn.className = 'crumb';
+  rootBtn.textContent = ((statusObj && statusObj.share) ? statusObj.share : 'share') + ':';
+  rootBtn.onclick = () => loadDir('');
+  nav.appendChild(rootBtn);
+  const parts = curPath ? curPath.split('/').filter(Boolean) : [];
+  let acc = '';
+  for(const p of parts){
+    const sep = document.createElement('span');
+    sep.className = 'sep';
+    sep.textContent = '/';
+    nav.appendChild(sep);
+    acc = acc ? (acc + '/' + p) : p;
+    const target = acc;
+    const b = document.createElement('button');
+    b.className = 'crumb';
+    b.textContent = p;
+    b.onclick = () => loadDir(target);
+    nav.appendChild(b);
+  }
+}
+function classify(item){
+  if(item.is_dir) return { cls:'b-dir', label:'DIR', note:'Folder' };
+  const ext = (item.ext || '').toLowerCase();
+  if(ext === 'pkg') return { cls:'b-pkg', label:'PKG', note:'Installable package' };
+  if(ext === 'rar' || ext === 'zip' || ext === '7z' || ext === 'tar' || ext === 'part')
+    return { cls:'b-arc', label:ext.toUpperCase().slice(0,4), note:'Archive — extract on server first' };
+  return { cls:'b-oth', label:(ext || 'FILE').toUpperCase().slice(0,4), note:'Read-only file' };
+}
+function renderList(){
+  renderCrumbs();
+  const q = $('#search').value.trim().toLowerCase();
+  const list = $('#list');
+  const shown = entries.filter(it => !q || it.name.toLowerCase().includes(q));
+  if(!shown.length){
+    list.innerHTML = '<div class="empty">' + (q ? 'No matches in this folder.' : 'This folder is empty.') + '</div>';
+    return;
+  }
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  if(curPath){
+    const up = curPath.split('/').slice(0,-1).join('/');
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.innerHTML = '<div class="card-top"><div class="badge b-dir">UP</div><div><div class="cname">.. (Parent Folder)</div><div class="cinfo">Go back</div></div></div><div class="cact"></div>';
+    const b = document.createElement('button');
+    b.className = 'small';
+    b.textContent = 'Back';
+    b.onclick = () => loadDir(up);
+    c.querySelector('.cact').appendChild(b);
+    grid.appendChild(c);
+  }
+  for(const item of shown){
+    const k = classify(item);
+    const c = document.createElement('div');
+    c.className = 'card';
+    const top = document.createElement('div');
+    top.className = 'card-top';
+    const badge = document.createElement('div');
+    badge.className = 'badge ' + k.cls;
+    badge.textContent = k.label;
+    const meta = document.createElement('div');
+    meta.style.minWidth = '0';
+    const nm = document.createElement('div');
+    nm.className = 'cname';
+    nm.textContent = item.name;
+    const info = document.createElement('div');
+    info.className = 'cinfo';
+    info.textContent = item.is_dir ? 'Folder' : (fmtSize(item.size) + ' · ' + k.note);
+    meta.append(nm, info);
+    top.append(badge, meta);
+    const act = document.createElement('div');
+    act.className = 'cact';
+    if(item.is_dir){
+      const b = document.createElement('button');
+      b.className = 'small primary';
+      b.textContent = 'Open';
+      b.onclick = () => loadDir(item.path);
+      act.appendChild(b);
+    } else if((item.ext || '').toLowerCase() === 'pkg'){
+      const b = document.createElement('button');
+      b.className = 'small primary';
+      b.textContent = 'Install';
+      b.onclick = () => installPkg(item.path, item.name, b);
+      act.appendChild(b);
+      const t = document.createElement('span');
+      t.className = 'tag';
+      t.textContent = 'Stream from SMB';
+      act.appendChild(t);
+    } else {
+      const t = document.createElement('span');
+      t.className = 'tag';
+      t.textContent = k.note;
+      act.appendChild(t);
+    }
+    c.append(top, act);
+    grid.appendChild(c);
+  }
+  list.innerHTML = '';
+  list.appendChild(grid);
+}
+async function loadStatus(){
+  try{
+    statusObj = await api('/api/status');
+    if(isConfigured()){
+      $('#shareLabel').textContent = 'smb://' + statusObj.host + '/' + statusObj.share + (statusObj.subdir ? '/' + statusObj.subdir : '');
+      $('#smbDot').className = 'dot ' + (statusObj.has_password ? 'ok' : 'warn');
+      $('#smbTxt').textContent = statusObj.has_password ? ('SMB: ' + statusObj.host + '/' + statusObj.share) : 'SMB: enter password';
+    } else {
+      $('#shareLabel').textContent = 'Read-only SMB → Range Stream → pkg-manager';
+      $('#smbDot').className = 'dot warn';
+      $('#smbTxt').textContent = 'SMB: not configured';
+    }
+    $('#metaFoot').textContent = 'Local LAN only · Active streams: ' + statusObj.active_streams + ' · v' + statusObj.version;
+    $('#pkgDot').className = 'dot ' + (statusObj.pkgmgr_online ? 'ok' : 'err');
+    $('#pkgTxt').textContent = statusObj.pkgmgr_online ? ('Installer :' + statusObj.pkgmgr_port + ' online') : ('Installer :' + statusObj.pkgmgr_port + ' offline');
+  }catch(e){
+    $('#smbDot').className = 'dot err';
+    $('#smbTxt').textContent = 'Status error';
+  }
+}
+async function loadDir(path){
+  if(!isConfigured()){
+    entries = [];
+    renderCrumbs();
+    $('#list').innerHTML = '<div class="empty">Configure your SMB server in Settings to start browsing.</div>';
+    showBanner('Welcome! Click Settings to enter your SMB host, share, and credentials.', 'warn');
+    openSettings();
+    return;
+  }
+  curPath = path || '';
+  $('#list').innerHTML = '<div class="empty">Reading SMB share...</div>';
+  try{
+    const d = await api('/api/list?path=' + encodeURIComponent(curPath));
+    entries = d.items || [];
+    showBanner('', '');
+    renderList();
+    $('#smbDot').className = 'dot ok';
+    $('#smbTxt').textContent = 'SMB: connected';
+  }catch(e){
+    entries = [];
+    renderCrumbs();
+    $('#list').innerHTML = '<div class="empty">Unable to list folder. Check SMB Settings.</div>';
+    $('#smbDot').className = 'dot err';
+    $('#smbTxt').textContent = 'SMB: error';
+    showBanner('SMB error: ' + e.message, 'err');
+    if(!statusObj || !statusObj.has_password) openSettings();
+  }
+}
+async function installPkg(path, name, btn){
+  if(btn){ btn.disabled = true; btn.textContent = 'Queueing...'; }
+  try{
+    await api('/api/install', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ path })
+    });
+    showBanner('Queued "' + name + '" — streaming directly from SMB to pkg-manager.', 'ok');
+    loadQueue();
+  }catch(e){
+    showBanner('Install failed: ' + e.message, 'err');
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = 'Install'; }
+  }
+}
+function qSubtitle(it){
+  if(it.state === 'installing') return 'Installing ' + (Number(it.pct)||0).toFixed(1) + '% · ' + fmtSize(it.sent) + ' / ' + fmtSize(it.size) + (Number(it.speed) ? ' · ' + fmtSize(it.speed) + '/s' : '');
+  if(it.state === 'uploading') return 'Uploading ' + fmtSize(it.sent) + ' / ' + fmtSize(it.size);
+  if(it.state === 'paused') return it.msg || 'Paused';
+  if(it.state === 'error') return it.msg || 'Error';
+  if(it.state === 'done') return it.msg || 'Installed';
+  return 'Waiting';
+}
+async function qAct(action, id){
+  try{
+    await api('/api/queue-action', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ action, id: id || 0 })
+    });
+    loadQueue();
+  }catch(e){
+    showBanner('Queue action failed: ' + e.message, 'err');
+  }
+}
+async function loadQueue(){
+  try{
+    const d = await api('/api/queue');
+    const items = d.items || [];
+    $('#pkgDot').className = 'dot ok';
+    $('#pkgTxt').textContent = 'Installer :' + (statusObj ? statusObj.pkgmgr_port : 9090) + ' online';
+    $('#qStatus').textContent = items.length + (items.length === 1 ? ' item' : ' items');
+    $('#btnClear').hidden = !items.some(x => x.state === 'done' || x.state === 'error');
+    const box = $('#qList');
+    if(!items.length){ box.textContent = 'Nothing queued.'; return; }
+    box.innerHTML = '';
+    for(const it of items){
+      const row = document.createElement('div');
+      row.className = 'qitem';
+      const meta = document.createElement('div');
+      meta.className = 'qmeta';
+      const nm = document.createElement('div');
+      nm.className = 'qname';
+      let label = it.label || it.target || '';
+      try { label = decodeURIComponent(label); } catch(e) {}
+      nm.textContent = label;
+      const sub = document.createElement('div');
+      sub.className = 'qsub';
+      if(it.state === 'error') sub.style.color = '#ff9aa5';
+      sub.textContent = qSubtitle(it);
+      meta.append(nm, sub);
+      row.appendChild(meta);
+      const btns = [];
+      if(it.state === 'installing' || it.state === 'waiting') btns.push(['pause','Pause']);
+      if(it.state === 'paused') btns.push(['resume','Resume']);
+      if(it.state === 'error') btns.push(['retry','Retry']);
+      if(it.state !== 'done') btns.push(['cancel','Stop']);
+      btns.push(['remove','Remove']);
+      for(const [a,t] of btns){
+        const b = document.createElement('button');
+        b.className = 'small' + (a === 'cancel' ? ' danger' : '');
+        b.textContent = t;
+        b.onclick = () => qAct(a, it.id);
+        row.appendChild(b);
+      }
+      if(it.state === 'installing' || it.state === 'paused' || it.state === 'done'){
+        const bar = document.createElement('div');
+        bar.className = 'qbar';
+        const fill = document.createElement('span');
+        fill.style.width = Math.max(0, Math.min(100, it.state === 'done' ? 100 : (Number(it.pct)||0))) + '%';
+        bar.appendChild(fill);
+        row.appendChild(bar);
+      }
+      box.appendChild(row);
+    }
+  }catch(e){
+    $('#pkgDot').className = 'dot err';
+    $('#pkgTxt').textContent = 'Installer offline';
+    $('#qStatus').textContent = 'Offline';
+  }
+}
+function openSettings(){
+  if(statusObj){
+    $('#cfgHost').value = statusObj.host || '';
+    $('#cfgPort').value = statusObj.port || 445;
+    $('#cfgShare').value = statusObj.share || '';
+    $('#cfgSubdir').value = statusObj.subdir || '';
+    $('#cfgUser').value = statusObj.user || '';
+    $('#cfgStream').value = statusObj.stream_host || '127.0.0.1';
+    $('#cfgPkgPort').value = statusObj.pkgmgr_port || 9090;
+  }
+  $('#cfgPass').value = '';
+  showModalMsg('', '');
+  $('#modalBg').hidden = false;
+}
+function readCfgForm(){
+  return {
+    host: $('#cfgHost').value.trim(),
+    port: Number($('#cfgPort').value) || 445,
+    share: $('#cfgShare').value.trim(),
+    subdir: $('#cfgSubdir').value.trim(),
+    user: $('#cfgUser').value.trim(),
+    pass: $('#cfgPass').value,
+    stream_host: $('#cfgStream').value.trim() || '127.0.0.1',
+    pkgmgr_port: Number($('#cfgPkgPort').value) || 9090
+  };
+}
+$('#btnSettings').onclick = openSettings;
+$('#btnCancel').onclick = () => { $('#modalBg').hidden = true; };
+$('#btnSave').onclick = async () => {
+  try{
+    await api('/api/config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(readCfgForm()) });
+    $('#modalBg').hidden = true;
+    await loadStatus();
+    loadDir(statusObj.subdir || '');
+  }catch(e){ showModalMsg(e.message, 'err'); }
+};
+$('#btnTest').onclick = async () => {
+  showModalMsg('Testing SMB connection...', '');
+  try{
+    await api('/api/config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(readCfgForm()) });
+    await loadStatus();
+    const d = await api('/api/list?path=' + encodeURIComponent($('#cfgSubdir').value.trim()));
+    showModalMsg('Connected! Found ' + (d.items ? d.items.length : 0) + ' entries.', 'ok');
+  }catch(e){ showModalMsg('Failed: ' + e.message, 'err'); }
+};
+$('#btnRefresh').onclick = () => { loadStatus(); loadDir(curPath); loadQueue(); };
+$('#btnClear').onclick = () => qAct('clear', 0);
+$('#btnStop').onclick = async () => {
+  if(!confirm('Stop SMB PKG Store payload? Active installs streaming from SMB will stop until you relaunch the store.')) return;
+  try{ await api('/api/shutdown', { method:'POST' }); }catch(e){}
+  showBanner('Store stopped. You can close this tab.', 'warn');
+};
+$('#search').oninput = renderList;
+(async () => {
+  await loadStatus();
+  await loadDir(statusObj && statusObj.subdir ? statusObj.subdir : '');
+  loadQueue();
+  setInterval(loadQueue, 2000);
+  setInterval(loadStatus, 8000);
+})();
+</script>
+</body>
+</html>

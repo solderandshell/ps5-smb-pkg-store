@@ -1,0 +1,9 @@
+deps/
+build/
+src/store_ui.h
+config.ini
+*.o
+*.a
+*.log
+__pycache__/
+*.elf

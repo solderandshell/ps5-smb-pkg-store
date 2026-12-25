@@ -1,0 +1,15 @@
+# Optional read-only config placed on PS5 at /data/smb-pkg-store/config.ini (chmod 600).
+# If omitted, the payload starts normally and prompts for SMB details in RAM via Settings.
+# Recommendation: use a dedicated read-only Samba user on your NAS/server.
+
+host=192.168.1.10
+port=445
+share=games
+subdir=
+user=your_user
+pass=CHANGE_ME
+domain=
+listen_port=8888
+pkgmgr_port=9090
+stream_host=127.0.0.1
+auto_open_browser=1
